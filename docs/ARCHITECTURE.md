@@ -1,8 +1,8 @@
-# Assistly Architecture — Stage 2 Accounts Foundation
+# Assistly Architecture — Stage 3 Commercial Foundation
 
 ## Product boundary
 
-Assistly is one modular Personal AI Information OS, not a collection of separate applications. The responsive web shell is the shared UI for browser, PWA, tablet, Android and iOS packaging. Stage 2 adds an account boundary, onboarding and per-user preferences while the content surfaces still use clearly identified sample data. No AI, connector or payment integration is claimed.
+Assistly is one modular Personal AI Information OS, not a collection of separate applications. The responsive web shell is the shared UI for browser, PWA, tablet, Android and iOS packaging. Stage 3 adds plans, a module marketplace, entitlements, AI-credit accounting and a secure billing boundary while the content surfaces still use clearly identified sample data. No AI, connector or production payment integration is claimed.
 
 ## Layered architecture
 
@@ -24,7 +24,7 @@ A module will register: `id`, `name`, `icon`, `color`, `description`, `topics`, 
 | Stage | Addition | Foundation already provided |
 | --- | --- | --- |
 | 2 | Auth, profile, onboarding, database | implemented account gate, secure schema migration and preference UI |
-| 3 | Plans, entitlements, billing | module cards, billing surfaces, database-driven price keys |
+| 3 | Plans, entitlements, billing | implemented catalogue, bundle engine, mock checkout, secure entitlement and credit ledger |
 | 4 | Universal content engine | normalized content boundary, source capability model, saved/search UI |
 | 5 | Real sources | adapter boundary, source status/configuration UI |
 | 6 | AI intelligence | AI conversation shell, contextual action entry points, usage boundary |
@@ -50,12 +50,21 @@ A module will register: `id`, `name`, `icon`, `color`, `description`, `topics`, 
 - Anonymous visitors cannot read or write account rows. Authenticated policies compare the current user ID to the row owner.
 - Demo mode is deliberately session-only and visibly labelled; it is not presented as production authentication.
 
+## Stage 3 commercial boundary
+
+- `BillingProvider` exposes the UI-facing plan, module and AI-credit state without coupling screens to a payment vendor.
+- `lib/billing/catalog.ts` is the offline catalogue mirror; production catalogue values are seeded and versioned by the database migration.
+- `supabase/migrations/002_stage3_billing_entitlements.sql` separates catalogue, subscription, entitlement, AI-credit, checkout, invoice and provider-event records.
+- Browser policies are read-mostly. A browser cannot activate paid access, complete a checkout, grant an entitlement or manufacture an invoice.
+- Mock checkout is session-only, explicitly labelled and creates no charge. A future provider adapter must verify signed webhooks before server code grants access.
+- Module metadata remains independent from source adapters, content models and AI behavior, so the approved catalogue and future packages can share the Stage 4–9 core services.
+
 ## Project file structure
 
 ```text
 app/                    route entry, metadata and global design tokens
-components/             shared shell, brand and reusable UI primitives
-lib/                    route registry, auth adapter, navigation and sample data
+components/             shared shell, commerce state, brand and reusable UI primitives
+lib/                    route registry, auth adapter, billing catalogue, navigation and sample data
 docs/                   architecture, routes, data and design contracts
 supabase/migrations/     versioned production database migrations
 tests/                  rendered-route and artifact checks

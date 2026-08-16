@@ -103,6 +103,32 @@ code ".env.local"
 
 Add only the public project URL and publishable/anon key. Never add a service-role key. Restart the local server after saving the file. Full setup and verification steps are in `docs\STAGE_2_AUTH_DATABASE.md`.
 
+## Install the Stage 3 update in the same folder
+
+Stop the server with `Ctrl+C`, then preserve the last working stage:
+
+```powershell
+Set-Location "D:\Assistly"
+git add .
+git commit -m "Assistly Stage 2 working baseline"
+git tag stage-2-working
+```
+
+If Git reports nothing to commit or the tag already exists, continue. Extract the Stage 3 archive directly into the same folder:
+
+```powershell
+$Zip = "$env:USERPROFILE\Downloads\Assistly-Stage-3.zip"
+Expand-Archive -LiteralPath $Zip -DestinationPath "D:\Assistly" -Force
+Set-Location "D:\Assistly"
+npm install
+npm run lint:windows
+npm run build:vercel
+npm run test:windows
+npm run dev:windows
+```
+
+Stage 3 checkout is intentionally mock-only and needs no payment credentials. To prepare the Supabase data layer, apply `supabase\migrations\002_stage3_billing_entitlements.sql` after the Stage 2 migration. Do not add a payment secret or claim paid access until a provider adapter and signed webhook have been implemented and tested.
+
 ## Test before approving a stage
 
 Stop the local server, then run:
@@ -116,12 +142,12 @@ Both commands must pass before creating the next stage tag.
 
 ## Save an approved future stage
 
-After Stage 2 is tested and approved:
+After Stage 3 is tested and approved:
 
 ```powershell
 git add .
-git commit -m "Assistly Stage 2 approved"
-git tag stage-2-approved
+git commit -m "Assistly Stage 3 approved"
+git tag stage-3-approved
 ```
 
 Repeat the same pattern for later stages.

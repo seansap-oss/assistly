@@ -42,8 +42,10 @@ import {
 import { AssistlyLogo } from "@/components/brand";
 import { AccountLoading, AuthScreen, OnboardingFlow } from "@/components/account-experience";
 import { AuthProvider, useAuth } from "@/components/auth-provider";
+import { BillingProvider, useBilling } from "@/components/billing-provider";
+import { BillingExperience, ModuleMarketplace } from "@/components/commerce-experience";
 import { Badge, Button, Card, MiniTrend, Modal, SectionHeading, Toast, Toggle } from "@/components/ui";
-import { channels, modules, priorityItems, savedItems, sources, trends } from "@/lib/mock-data";
+import { channels, priorityItems, savedItems, sources, trends } from "@/lib/mock-data";
 import { primaryNavigation, routeTitles, secondaryNavigation, validPaths } from "@/lib/navigation";
 
 type ModalName = "search" | "notifications" | "create-channel" | "add-source" | "item" | "support" | null;
@@ -52,7 +54,7 @@ type AuthPath = "/login" | "/register" | "/forgot-password";
 const authPaths = new Set<AuthPath>(["/login", "/register", "/forgot-password"]);
 
 export function AssistlyApp({ initialPath }: { initialPath: string }) {
-  return <AuthProvider><AssistlyGate initialPath={initialPath} /></AuthProvider>;
+  return <AuthProvider><BillingProvider><AssistlyGate initialPath={initialPath} /></BillingProvider></AuthProvider>;
 }
 
 function AssistlyGate({ initialPath }: { initialPath: string }) {
@@ -66,6 +68,7 @@ function AssistlyGate({ initialPath }: { initialPath: string }) {
 
 function AssistlyWorkspace({ initialPath }: { initialPath: string }) {
   const { user, profile } = useAuth();
+  const { currentPlan } = useBilling();
   const path = validPaths.has(initialPath) ? initialPath : "/";
   const [mobileMenu, setMobileMenu] = useState(false);
   const [modal, setModal] = useState<ModalName>(null);
@@ -92,7 +95,7 @@ function AssistlyWorkspace({ initialPath }: { initialPath: string }) {
           <button className="global-search" onClick={() => setModal("search")}><Search size={18} /><span>Search anything...</span><kbd>⌘ K</kbd></button>
           <div className="topbar-actions">
             <button className="icon-button notification-button" aria-label="Open notifications" onClick={() => setModal("notifications")}><Bell size={20} /><span /></button>
-            <Link className="avatar-button" href="/profile" aria-label="Open profile"><span>{userInitials}</span><div><strong>{shortName}</strong><small>Personal+</small></div><ChevronDown size={15} /></Link>
+            <Link className="avatar-button" href="/profile" aria-label="Open profile"><span>{userInitials}</span><div><strong>{shortName}</strong><small>{currentPlan.name}</small></div><ChevronDown size={15} /></Link>
           </div>
         </header>
 
@@ -117,6 +120,7 @@ function AssistlyWorkspace({ initialPath }: { initialPath: string }) {
 }
 
 function DesktopSidebar({ path, displayName, email, initials }: { path: string; displayName: string; email: string; initials: string }) {
+  const { currentPlan, aiPercent } = useBilling();
   return (
     <aside className="sidebar">
       <Link href="/" className="sidebar-brand"><AssistlyLogo /></Link>
@@ -128,8 +132,8 @@ function DesktopSidebar({ path, displayName, email, initials }: { path: string; 
       </nav>
       <Link href="/billing" className="plan-card">
         <span className="plan-icon"><Zap size={16} /></span>
-        <span><small>Current plan</small><strong>Personal+</strong><em>62% AI usage</em></span>
-        <span className="plan-progress"><i /></span>
+        <span><small>Preview plan</small><strong>{currentPlan.name}</strong><em>{aiPercent}% AI usage</em></span>
+        <span className="plan-progress"><i style={{ width: `${aiPercent}%` }} /></span>
       </Link>
       <Link href="/profile" className="sidebar-user"><span className="avatar">{initials}</span><span><strong>{displayName}</strong><small>{email}</small></span><MoreHorizontal size={17} /></Link>
     </aside>
@@ -223,6 +227,7 @@ function SavedPage({ notify }: { notify: (message: string) => void }) {
 
 function ProfilePage({ notify }: { notify: (message: string) => void }) {
   const { configured, user, profile, updateProfile, signOut } = useAuth();
+  const { currentPlan } = useBilling();
   const [form, setForm] = useState({
     displayName: profile?.displayName || user?.displayName || "Assistly User",
     location: profile?.location || "",
@@ -241,7 +246,7 @@ function ProfilePage({ notify }: { notify: (message: string) => void }) {
     if (configured) window.location.assign("/login");
     else notify("Demo session reset. Connect Supabase to test persistent logout.");
   };
-  return <div className="settings-layout"><Card className="profile-card"><div className="profile-avatar">{initials}<button onClick={() => notify("Photo upload is reserved for the storage integration stage")}>Edit</button></div><h2>{displayName}</h2><p>{user?.email}</p><Badge tone="violet">Personal+ member</Badge><div className="profile-stats"><span><strong>7</strong><small>Channels</small></span><span><strong>12</strong><small>Sources</small></span><span><strong>246</strong><small>Saved</small></span></div><Button variant="secondary" onClick={logout}><LockKeyhole size={16} /> Sign out</Button></Card><Card className="form-card"><SectionHeading title="Personal information" /><form onSubmit={submit}><EditableFormRow label="Full name" value={form.displayName} onChange={(value) => setForm((current) => ({ ...current, displayName: value }))} /><label className="form-row"><span>Email</span><input value={user?.email ?? ""} readOnly aria-readonly="true" /></label><EditableFormRow label="Location" value={form.location} onChange={(value) => setForm((current) => ({ ...current, location: value }))} /><EditableFormRow label="Language" value={form.language} onChange={(value) => setForm((current) => ({ ...current, language: value }))} /><EditableFormRow label="Timezone" value={form.timezone} onChange={(value) => setForm((current) => ({ ...current, timezone: value }))} /><Button type="submit">Save changes</Button></form></Card><Card className="form-card"><SectionHeading title="Your interests" /><div className="interest-cloud">{["💻 Technology", "💼 Business", "✈️ Travel", "₿ Crypto", "🏍️ Motorcycle", "🎨 Art & Design"].map((item) => <button key={item} className="is-selected" onClick={() => notify(`${item.slice(2)} preference updated`)}>{item}<CheckCircle2 size={15} /></button>)}<Link href="/onboarding"><Plus size={15} /> Edit interests</Link></div></Card></div>;
+  return <div className="settings-layout"><Card className="profile-card"><div className="profile-avatar">{initials}<button onClick={() => notify("Photo upload is reserved for the storage integration stage")}>Edit</button></div><h2>{displayName}</h2><p>{user?.email}</p><Badge tone="violet">{currentPlan.name} preview</Badge><div className="profile-stats"><span><strong>7</strong><small>Channels</small></span><span><strong>12</strong><small>Sources</small></span><span><strong>246</strong><small>Saved</small></span></div><Button variant="secondary" onClick={logout}><LockKeyhole size={16} /> Sign out</Button></Card><Card className="form-card"><SectionHeading title="Personal information" /><form onSubmit={submit}><EditableFormRow label="Full name" value={form.displayName} onChange={(value) => setForm((current) => ({ ...current, displayName: value }))} /><label className="form-row"><span>Email</span><input value={user?.email ?? ""} readOnly aria-readonly="true" /></label><EditableFormRow label="Location" value={form.location} onChange={(value) => setForm((current) => ({ ...current, location: value }))} /><EditableFormRow label="Language" value={form.language} onChange={(value) => setForm((current) => ({ ...current, language: value }))} /><EditableFormRow label="Timezone" value={form.timezone} onChange={(value) => setForm((current) => ({ ...current, timezone: value }))} /><Button type="submit">Save changes</Button></form></Card><Card className="form-card"><SectionHeading title="Your interests" /><div className="interest-cloud">{["💻 Technology", "💼 Business", "✈️ Travel", "₿ Crypto", "🏍️ Motorcycle", "🎨 Art & Design"].map((item) => <button key={item} className="is-selected" onClick={() => notify(`${item.slice(2)} preference updated`)}>{item}<CheckCircle2 size={15} /></button>)}<Link href="/onboarding"><Plus size={15} /> Edit interests</Link></div></Card></div>;
 }
 
 function SourcesPage({ notify, openModal }: { notify: (message: string) => void; openModal: (modal: ModalName) => void }) {
@@ -259,12 +264,11 @@ function AutomationsPage({ notify }: { notify: (message: string) => void }) {
 }
 
 function ModulesPage({ notify }: { notify: (message: string) => void }) {
-  const [installed, setInstalled] = useState(modules.map((module) => module[4] === "Installed"));
-  return <div className="stack"><Card className="module-hero"><div><span className="eyebrow">Pay less · Get more</span><h2>Your information OS, built around you.</h2><p>Add specialized intelligence modules now. Pricing remains database-driven in the future billing engine.</p></div><div><strong>3</strong><span>installed<br />modules</span></div></Card><div className="page-actions"><div className="segmented"><button className="is-active">For You</button><button onClick={() => notify("Popular modules selected")}>Popular</button><button onClick={() => notify("All modules selected")}>All Modules</button><button onClick={() => notify("Installed modules selected")}>My Modules</button></div><button className="filter-button" onClick={() => notify("Module filters opened")}><Filter size={17} /> Filter</button></div><div className="module-grid">{modules.map(([icon, title, text, price, badge], index) => <Card className="module-card" key={title}><div className="module-card-head"><span>{icon}</span>{badge && badge !== "Installed" && <Badge tone="violet">{badge}</Badge>}</div><h3>{title}</h3><p>{text}</p><div className="module-price"><span><strong>{price}</strong><small>/ month</small></span><Button variant={installed[index] ? "secondary" : "primary"} onClick={() => { setInstalled((items) => items.map((value, i) => i === index ? !value : value)); notify(installed[index] ? `${title} removed from selection` : `${title} added in mock mode`); }}>{installed[index] ? <><CheckCircle2 size={16} /> Installed</> : <><Plus size={16} /> Add</>}</Button></div></Card>)}</div></div>;
+  return <ModuleMarketplace notify={notify} />;
 }
 
 function BillingPage({ notify }: { notify: (message: string) => void }) {
-  return <div className="billing-grid"><Card className="current-plan"><span className="eyebrow">Current plan</span><div className="plan-title"><span><Zap size={25} /></span><div><h2>Personal+</h2><p>Billed monthly</p></div><strong>$14.99<small>/month</small></strong></div><div className="billing-details"><span><small>Next renewal</small><strong>16 September 2026</strong></span><span><small>Installed modules</small><strong>7 of 10 included</strong></span><span><small>Payment method</small><strong>•••• 4242</strong></span></div><Button onClick={() => notify("Plan comparison opened")}>Compare plans</Button></Card><Card className="usage-card"><SectionHeading title="AI usage" action={<Badge tone="green">On track</Badge>} /><div className="usage-ring"><span><strong>62%</strong><small>used</small></span></div><p>3,720 of 6,000 monthly AI credits</p><small>Resets in 18 days. Credit amounts are sample UI data for Stage 1.</small><Button variant="secondary" onClick={() => notify("AI usage details opened")}>View usage</Button></Card><Card className="bundle-card"><span>✨</span><div><Badge tone="violet">Recommended</Badge><h3>You’re already on the best-value plan.</h3><p>Your 7 modules would cost $16.92 separately. Personal+ saves you $1.93 monthly and includes room for 3 more.</p></div><button onClick={() => notify("Bundle breakdown opened")}>See the maths <ArrowRight size={16} /></button></Card><Card className="invoice-card"><SectionHeading title="Invoice history" /><div className="simple-list">{["16 Jul 2026 · $14.99", "16 Jun 2026 · $14.99", "16 May 2026 · $14.99"].map((item) => <button onClick={() => notify(`Invoice ${item.slice(0, 11)} opened`)} key={item}><FileText size={18} /><span><strong>{item}</strong><small>Personal+ · Sample billing record</small></span><ArrowRight size={16} /></button>)}</div></Card></div>;
+  return <BillingExperience notify={notify} />;
 }
 
 function SettingsPage({ notify }: { notify: (message: string) => void }) {

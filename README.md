@@ -1,4 +1,10 @@
-# vinext-starter
+# Assistly
+
+Assistly is a modular Personal AI Information OS. This repository currently contains the completed Stage 3 foundation: responsive workspace UI, account/onboarding boundary, module marketplace, plans, entitlements, AI-credit accounting and transparent mock billing. Live sources, AI and production payments are not claimed.
+
+See `LOCAL_SETUP.md` for the Windows/VS Code workflow and `docs/STAGE_3_BILLING_ENTITLEMENTS.md` for the Stage 3 security boundary.
+
+## Sites runtime
 
 A clean full-stack starter running on
 [vinext](https://github.com/cloudflare/vinext), with optional Cloudflare D1 and
